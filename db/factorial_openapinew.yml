@@ -1,0 +1,290 @@
+swagger: '2.0'
+host: api.demo.factorial.dev
+basePath: /api/2025-07-01
+schemes:
+  - https
+consumes:
+  - application/json
+produces:
+  - application/json
+securityDefinitions:
+  api_key:
+    type: apiKey
+    in: header
+    name: x-api-key
+security:
+  - api_key: []
+info:
+  title: Factorial HR API
+  version: 1.0.1
+  description: >
+    Minimal subset (Employees + Toggle clock) for Copilot PoW. Uses API key via
+    x-api-key header.
+definitions:
+  Employee:
+    type: object
+    properties:
+      id:
+        type: integer
+        format: int32
+      access_id:
+        type: integer
+        format: int32
+      first_name:
+        type: string
+      last_name:
+        type: string
+      email:
+        type: string
+      gender:
+        type: string
+      identifier:
+        type: string
+      status:
+        type: string
+  EmployeeUpdate:
+    type: object
+    properties:
+      first_name:
+        type: string
+      last_name:
+        type: string
+      email:
+        type: string
+      gender:
+        type: string
+      identifier:
+        type: string
+      access_id:
+        type: integer
+        format: int32
+  EmployeeCreateWithContract:
+    type: object
+    required:
+      - company_id
+      - first_name
+      - last_name
+      - email
+      - contract_effective_on
+    properties:
+      company_id:
+        type: integer
+        format: int32
+      first_name:
+        type: string
+      last_name:
+        type: string
+      email:
+        type: string
+      contract_effective_on:
+        type: string
+        format: date
+      position:
+        type: string
+      schedule_id:
+        type: integer
+        format: int32
+      manager_id:
+        type: integer
+        format: int32
+      start_date:
+        type: string
+        format: date
+paths:
+  /resources/employees/employees:
+    get:
+      summary: List employees
+      description: Reads all employees.
+      operationId: listEmployees
+      responses:
+        '200':
+          description: Employees wrapped in a data array.
+          schema:
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '#/definitions/Employee'
+  /resources/employees/employees/{id}:
+    get:
+      summary: Get an employee
+      description: Reads a single employee by ID.
+      operationId: getEmployee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: Employee wrapped in data.
+          schema:
+            type: object
+            properties:
+              data:
+                $ref: '#/definitions/Employee'
+    put:
+      summary: Update an employee
+      description: Updates basic information of an existing employee.
+      operationId: updateEmployee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          type: integer
+          format: int32
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/EmployeeUpdate'
+      responses:
+        '200':
+          description: Updated employee wrapped in data.
+          schema:
+            type: object
+            properties:
+              data:
+                $ref: '#/definitions/Employee'
+  /resources/employees/employees/create_with_contract:
+    post:
+      summary: Create an employee with contract
+      description: Creates an employee and a basic contract.
+      operationId: createEmployeeWithContract
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/EmployeeCreateWithContract'
+      responses:
+        '201':
+          description: Created employee wrapped in data.
+          schema:
+            type: object
+            properties:
+              data:
+                $ref: '#/definitions/Employee'
+  /resources/employees/employees/invite:
+    post:
+      summary: Invite an employee
+      description: Sends an invitation email to an unconfirmed employee.
+      operationId: inviteEmployee
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            required:
+              - id
+              - company_id
+            properties:
+              id:
+                type: integer
+                format: int32
+              company_id:
+                type: integer
+                format: int32
+      responses:
+        '200':
+          description: Invitation result object.
+          schema:
+            type: object
+            additionalProperties: true
+  /resources/employees/employees/terminate:
+    post:
+      summary: Terminate an employee
+      operationId: terminateEmployee
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            required:
+              - id
+              - terminated_on
+            properties:
+              id:
+                type: integer
+                format: int32
+              terminated_on:
+                type: string
+                format: date
+              termination_reason:
+                type: string
+              termination_assigned_manager_id:
+                type: integer
+                format: int32
+      responses:
+        '200':
+          description: Termination result object.
+          schema:
+            type: object
+            additionalProperties: true
+  /resources/employees/employees/unterminate:
+    post:
+      summary: Unterminate an employee
+      operationId: unterminateEmployee
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            required:
+              - id
+            properties:
+              id:
+                type: integer
+                format: int32
+      responses:
+        '200':
+          description: Untermination result object.
+          schema:
+            type: object
+            additionalProperties: true
+  /resources/attendance/shifts/toggle_clock:
+    post:
+      summary: Clock in or out the current shift
+      description: Toggles attendance (clock-in if out, clock-out if in).
+      operationId: toggleClock
+      consumes:
+        - application/json
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            required:
+              - employee_id
+              - clock_time
+              - location_type
+            properties:
+              employee_id:
+                type: integer
+                format: int32
+                description: Employee identifier
+              clock_time:
+                type: string
+                format: date-time
+                description: Clock in/out timestamp (ISO8601)
+              location_type:
+                type: string
+                enum:
+                  - office
+                  - business_trip
+                  - work_from_home
+                description: Place where user clocked in
+              observations:
+                type: string
+                description: Notes on the shift record
+      responses:
+        '200':
+          description: Toggle result object
+          schema:
+            type: object
